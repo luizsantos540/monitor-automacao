@@ -1,6 +1,7 @@
 import time
 from plyer import notification
 import psutil
+import requests
 
 
 def checar_sistema(ultimo_alerta):
@@ -14,27 +15,37 @@ def checar_sistema(ultimo_alerta):
 
     if uso_cpu > limite or uso_memoria > limite:
         if tempo_atual - ultimo_alerta > 60:
-            disparar_alerta(uso_cpu, uso_memoria)
+            disparar_alerta("Alerta de Hardware", f"CPU: {uso_cpu}% | RAM: {uso_memoria}%")
             return tempo_atual
 
     return ultimo_alerta
 
 
-def disparar_alerta(cpu, memoria):
-    notification.notify(
-        title="Alerta de Hardware",
-        message=f"CPU: {cpu}% | RAM: {memoria}%",
-        app_name="Monitor",
-        timeout=5,
-    )
+def checar_bitcoin():
+    try:
+        url = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
+        resposta = requests.get(url)
+        dados = resposta.json()
+        preco = dados.get("bitcoin", {}).get("usd")
+
+        print(f"[MERCADO] Bitcoin: ${preco:,} USD")
+
+    except Exception:
+        print("[ERRO] Nao foi possivel obter a cotacao do Bitcoin.")
 
 
-print("Iniciando monitoramento...")
+def disparar_alerta(titulo, mensagem):
+    notification.notify(title=titulo, message=mensagem, app_name="Monitor", timeout=5)
+
+
+print("Iniciando monitoramento completo...")
 timestamp_alerta = 0
 
 try:
     while True:
         timestamp_alerta = checar_sistema(timestamp_alerta)
-        time.sleep(5)
+        checar_bitcoin()
+        print("-" * 40)
+        time.sleep(10)
 except KeyboardInterrupt:
     print("\nMonitoramento encerrado.")
